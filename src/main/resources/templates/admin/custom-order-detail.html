@@ -331,7 +331,9 @@
 
                         <!-- Permanent Delete Option (Cleans DB and Chat Logs) -->
                         <form th:action="@{'/admin/custom-orders/' + ${request.id} + '/delete'}" method="post" style="display:inline;"
-                              th:attr="onsubmit='return confirm(\'⚠️ WARNING: Permanently delete Custom Order #' + ${request.id} + ' (' + ${request.customerName} + ') and all associated chat logs from the database?\n\nThis cannot be undone and keeps your database completely clean.\');'">
+                              th:data-order-id="${request.id}"
+                              th:data-customer-name="${request.customerName}"
+                              onsubmit="return confirm('⚠️ WARNING: Permanently delete Custom Order #' + this.dataset.orderId + ' (' + this.dataset.customerName + ') and all associated chat logs from the database?\n\nThis cannot be undone and keeps your database completely clean.');">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                             <button type="submit" class="btn btn-sm btn-outline-danger" style="font-size:0.78rem;border-radius:8px;">
                                 <i class="bi bi-trash3-fill me-1"></i> Delete Order (Clean DB)
@@ -440,7 +442,7 @@
                     <span th:text="${msg.sender == 'USER' ? '👤 Customer' : '🤖 Bot'}"></span>
                     · <span th:text="${#temporals.format(msg.timestamp, 'hh:mm a')}"></span>
                 </div>
-                <div th:utext="${msg.message.replace('**','').replace('\n','<br/>')}"></div>
+                <div style="white-space:pre-line;" th:text="${msg.message.replace('**','')}"></div>
             </div>
         </div>
     </div>
