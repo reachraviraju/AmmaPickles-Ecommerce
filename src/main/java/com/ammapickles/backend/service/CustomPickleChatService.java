@@ -153,8 +153,8 @@ public class CustomPickleChatService {
 
     /**
      * Process an incoming message or start the conversation.
+     * Intentionally not @Transactional so the DB connection is never held during slow Gemini HTTP calls.
      */
-    @Transactional
     public Map<String, Object> processMessage(String sessionId, String userMessage, Long userId) {
         Map<String, Object> response = new LinkedHashMap<>();
 
