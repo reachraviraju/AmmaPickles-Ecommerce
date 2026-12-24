@@ -72,7 +72,7 @@ public class AdminCustomOrderViewController {
      */
     @GetMapping("/{id}")
     public String viewCustomOrder(@PathVariable Long id, Model model) {
-        CustomOrderRequest request = customOrderRepo.findById(id)
+        CustomOrderRequest request = customOrderRepo.findByIdWithUser(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Custom order not found"));
 
         List<ChatMessage> chatHistory = chatService.getChatHistory(request.getSessionId());
