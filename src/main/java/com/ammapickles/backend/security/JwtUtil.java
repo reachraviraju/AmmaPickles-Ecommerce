@@ -15,7 +15,7 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
-    @Value("${jwt.secret:default_secret_key_for_ammapickles_ecommerce_32chars}")
+    @Value("${jwt.secret:}")
     private String secret;
 
     @Value("${jwt.expiration}")
@@ -25,15 +25,15 @@ public class JwtUtil {
 
     @PostConstruct
     public void init() {
-        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
-        // Ensure at least 256 bits (32 bytes) for HMAC-SHA256
-        if (keyBytes.length < 32) {
-            byte[] padded = new byte[32];
-            System.arraycopy(keyBytes, 0, padded, 0, keyBytes.length);
-            this.signingKey = Keys.hmacShaKeyFor(padded);
-        } else {
-            this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET environment variable must be set.");
         }
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        // Require at least 256 bits (32 bytes) for HMAC-SHA256
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException("JWT_SECRET must be at least 32 bytes (256 bits) long.");
+        }
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
     }
 
     // Generate token from email 
@@ -80,4 +80,4 @@ public class JwtUtil {
         }
         return false;
     }
-}
+}
