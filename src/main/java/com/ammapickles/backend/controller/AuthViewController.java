@@ -86,6 +86,7 @@ public class AuthViewController {
         return switch (result) {
             case "ok"      -> ResponseEntity.ok(ApiResponse.success("OTP verified successfully"));
             case "expired" -> ResponseEntity.badRequest().body(ApiResponse.error("OTP has expired. Please request a new one."));
+            case "locked"  -> ResponseEntity.badRequest().body(ApiResponse.error("Too many wrong attempts. Please request a new OTP."));
             default        -> ResponseEntity.badRequest().body(ApiResponse.error("Invalid OTP. Please check and try again."));
         };
     }

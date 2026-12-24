@@ -138,4 +138,55 @@ class OtpStoreTest {
         when(otpRepository.findByEmail(testEmail)).thenReturn(Optional.of(unverified));
         assertFalse(otpStore.isVerified(testEmail));
     }
+
+    @Test
+    @DisplayName("Validate OTP: Blocks after 5 wrong attempts even with correct OTP")
+    void testValidateOtp_LocksAfterFiveWrongAttempts() {
+        OtpVerification existing = OtpVerification.builder()
+                .email(testEmail)
+                .otp("654321")
+                .expiresAt(LocalDateTime.now().plusMinutes(5))
+                .attemptCount(0)
+                .verified(false)
+                .build();
+
+        when(otpRepository.findByEmail(testEmail)).thenReturn(Optional.of(existing));
+
+        for (int i = 0; i < 4; i++) {
+            assertEquals("invalid", otpStore.validate(testEmail, "000000"));
+        }
+        assertEquals("locked", otpStore.validate(testEmail, "000000"));
+        assertEquals("locked", otpStore.validate(testEmail, "654321"));
+        assertFalse(existing.isVerified());
+    }
+
+    @Test
+    @DisplayName("Generate OTP: Resets wrong attempt count when a new OTP is sent")
+    void testGenerateOtp_ResetsAttemptCount() {
+        LocalDateTime now = LocalDateTime.now();
+        OtpVerification existing = OtpVerification.builder()
+                .email(testEmail)
+                .otp("111111")
+                .firstRequestTime(now.minusMinutes(5))
+                .expiresAt(now.plusMinutes(5))
+                .requestCount(1)
+                .attemptCount(5)
+                .verified(false)
+                .build();
+
+        when(otpRepository.findByEmail(testEmail)).thenReturn(Optional.of(existing));
+
+        String newOtp = otpStore.generateOtp(testEmail);
+
+        assertNotNull(newOtp);
+        assertEquals(0, existing.getAttemptCount());
+    }
+
+    @Test
+    @DisplayName("Validate OTP: Null email or otp returns 'invalid' safely")
+    void testValidateOtp_NullInputs() {
+        assertEquals("invalid", otpStore.validate(null, "123456"));
+        assertEquals("invalid", otpStore.validate(testEmail, null));
+        assertFalse(otpStore.isVerified(null));
+    }
 }

@@ -29,6 +29,10 @@ public class OtpVerification {
     private LocalDateTime firstRequestTime;
 
     @Builder.Default
+    @Column(name = "attempt_count", nullable = false)
+    private int attemptCount = 0;
+
+    @Builder.Default
     @Column(nullable = false)
     private boolean verified = false;
 
