@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 import java.io.OutputStream;
 import java.math.BigDecimal;
@@ -78,12 +79,16 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
+    private String escapeHtml(String value) {
+        return value == null ? "" : HtmlUtils.htmlEscape(value);
+    }
+
     @Override
     public boolean sendOtpEmail(String toEmail, String username, String otp) {
         String html = "<h2>Amma Pickles</h2>"
-                + "<p>Hello " + username + ",</p>"
+                + "<p>Hello " + escapeHtml(username) + ",</p>"
                 + "<p>Your OTP is:</p>"
-                + "<h1 style='letter-spacing:5px;'>" + otp + "</h1>"
+                + "<h1 style='letter-spacing:5px;'>" + escapeHtml(otp) + "</h1>"
                 + "<p>Valid for 10 minutes.</p>";
 
         return sendEmail(toEmail, "Amma Pickles — Your OTP Code", html);
@@ -93,7 +98,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void sendWelcomeEmail(String toEmail, String username) {
         String html = "<h2>Welcome to Amma Pickles 🌶️</h2>"
-                + "<p>Hello " + username + ",</p>"
+                + "<p>Hello " + escapeHtml(username) + ",</p>"
                 + "<p>Your account is ready.</p>"
                 + "<p>Happy Shopping!</p>";
 
@@ -104,9 +109,9 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void sendPasswordResetEmail(String toEmail, String username, String resetLink) {
         String html = "<h2>Password Reset</h2>"
-                + "<p>Hello " + username + ",</p>"
+                + "<p>Hello " + escapeHtml(username) + ",</p>"
                 + "<p>Click below to reset your password:</p>"
-                + "<a href='" + resetLink + "'>Reset Password</a>";
+                + "<a href='" + escapeHtml(resetLink) + "'>Reset Password</a>";
 
         sendEmail(toEmail, "Reset Your Password", html);
     }
@@ -117,11 +122,11 @@ public class EmailServiceImpl implements EmailService {
                                               Long orderId, BigDecimal grandTotal) {
 
         String html = "<h2>Order Confirmed 🎉</h2>"
-                + "<p>Hello " + username + ",</p>"
+                + "<p>Hello " + escapeHtml(username) + ",</p>"
                 + "<p>Your order has been placed successfully!</p>"
                 + "<p><b>Order ID:</b> #" + orderId + "</p>"
                 + "<p><b>Amount:</b> ₹" + grandTotal + "</p>";
 
         sendEmail(toEmail, "Order #" + orderId + " Confirmed!", html);
     }
-}
+}

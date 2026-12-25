@@ -15,13 +15,17 @@ public class OtpStore {
     private final OtpVerificationRepository otpRepository;
     private final SecureRandom random = new SecureRandom();
     private static final int OTP_VALID_MINUTES = 10;
+    private static final int MAX_VERIFY_ATTEMPTS = 5;
     
     
     
     @Transactional
     public String generateOtp(String email) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email is required.");
+        }
 
-        String normalizedEmail = email.toLowerCase();
+        String normalizedEmail = email.trim().toLowerCase();
         LocalDateTime now = LocalDateTime.now();
 
         OtpVerification existing = otpRepository.findByEmail(normalizedEmail).orElse(null);
@@ -35,6 +39,7 @@ public class OtpStore {
                     .otp(otp)
                     .expiresAt(now.plusMinutes(OTP_VALID_MINUTES))
                     .verified(false)
+                    .attemptCount(0)
                     .requestCount(1) // 🔥 new field
                     .firstRequestTime(now)
                     .build();
@@ -72,6 +77,7 @@ public class OtpStore {
         existing.setOtp(otp);
         existing.setExpiresAt(now.plusMinutes(OTP_VALID_MINUTES));
         existing.setVerified(false);
+        existing.setAttemptCount(0);
 
         // 🔥 INCREMENT COUNT
         existing.setRequestCount(existing.getRequestCount() + 1);
@@ -85,7 +91,11 @@ public class OtpStore {
 
     @Transactional
     public String validate(String email, String otp) {
-        String normalizedEmail = email.toLowerCase();
+        if (email == null || email.isBlank() || otp == null || otp.isBlank()) {
+            return "invalid";
+        }
+
+        String normalizedEmail = email.trim().toLowerCase();
         OtpVerification entry = otpRepository.findByEmail(normalizedEmail).orElse(null);
 
         if (entry == null) return "invalid";
@@ -96,8 +106,18 @@ public class OtpStore {
             return "expired";
         }
 
-        if (!entry.getOtp().equals(otp.trim())) return "invalid";
+        if (entry.getAttemptCount() >= MAX_VERIFY_ATTEMPTS) {
+            return "locked";
+        }
 
+        if (!entry.getOtp().equals(otp.trim())) {
+            int attempts = entry.getAttemptCount() + 1;
+            entry.setAttemptCount(attempts);
+            otpRepository.saveAndFlush(entry);
+            return attempts >= MAX_VERIFY_ATTEMPTS ? "locked" : "invalid";
+        }
+
+        entry.setAttemptCount(0);
         entry.setVerified(true);
         otpRepository.saveAndFlush(entry);
         return "ok";
@@ -105,14 +125,16 @@ public class OtpStore {
 
     @Transactional(readOnly = true)
     public boolean isVerified(String email) {
-        return otpRepository.findByEmail(email.toLowerCase())
+        if (email == null || email.isBlank()) return false;
+        return otpRepository.findByEmail(email.trim().toLowerCase())
                 .map(e -> e.isVerified() && !e.isExpired())
                 .orElse(false);
     }
 
     @Transactional
     public void clear(String email) {
-        otpRepository.deleteByEmail(email.toLowerCase());
+        if (email == null || email.isBlank()) return;
+        otpRepository.deleteByEmail(email.trim().toLowerCase());
         otpRepository.flush();
     }
 }

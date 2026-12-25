@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface CustomOrderRequestRepository extends JpaRepository<CustomOrderRequest, Long> {
 
@@ -28,6 +29,9 @@ public interface CustomOrderRequestRepository extends JpaRepository<CustomOrderR
     List<CustomOrderRequest> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     long countByStatus(CustomOrderStatus status);
+
+    @Query("SELECT c FROM CustomOrderRequest c LEFT JOIN FETCH c.user WHERE c.id = :id")
+    Optional<CustomOrderRequest> findByIdWithUser(@Param("id") Long id);
 
     CustomOrderRequest findBySessionId(String sessionId);
 

@@ -133,7 +133,9 @@
                                     View
                                 </a>
                                 <form th:action="@{'/admin/custom-orders/' + ${req.id} + '/delete'}" method="post" style="display:inline;"
-                                      th:attr="onsubmit='return confirm(\'⚠️ Permanently delete Custom Order #' + ${req.id} + ' (' + ${req.customerName} + ') and its chat history from database?\');'">
+                                      th:data-order-id="${req.id}"
+                                      th:data-customer-name="${req.customerName}"
+                                      onsubmit="return confirm('⚠️ Permanently delete Custom Order #' + this.dataset.orderId + ' (' + this.dataset.customerName + ') and its chat history from database?');">
                                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                                     <input type="hidden" name="redirectUrl" th:value="@{/admin/custom-orders(status=${currentFilter})}"/>
                                     <button type="submit" class="btn btn-sm btn-outline-danger"
