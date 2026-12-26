@@ -27,11 +27,10 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponse>> register(
             @Valid @RequestBody RegisterRequest request) {
-        log.info("Register request for email: {}", request.getEmail());
-        AuthResponse response = authService.register(request);
+        log.warn("Blocked /api/auth/register attempt for email: {}", request.getEmail());
         return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Registered successfully.", response));
+                .status(HttpStatus.FORBIDDEN)
+                .body(ApiResponse.error("API registration is disabled. Please register on the web page with email OTP verification."));
     }
 
     @PostMapping("/login")
