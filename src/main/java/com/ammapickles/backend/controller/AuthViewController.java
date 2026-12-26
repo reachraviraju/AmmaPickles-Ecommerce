@@ -203,6 +203,11 @@ public class AuthViewController {
     public String submitResetPassword(@RequestParam String token,
                                       @RequestParam String newPassword,
                                       Model model) {
+        if (newPassword == null || newPassword.length() < 8 || !PASSWORD_PATTERN.matcher(newPassword).matches()) {
+            model.addAttribute("token", token);
+            model.addAttribute("error", "Password must be at least 8 characters with at least one number and one special character.");
+            return "reset-password";
+        }
         try {
             ResetPasswordRequest request = new ResetPasswordRequest();
             request.setNewPassword(newPassword);

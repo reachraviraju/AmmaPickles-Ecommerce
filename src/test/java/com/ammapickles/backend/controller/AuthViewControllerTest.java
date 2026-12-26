@@ -305,6 +305,19 @@ class AuthViewControllerTest {
     }
 
     @Test
+    @DisplayName("POST /reset-password rejects weak password with consistent message")
+    void testResetPassword_WeakPassword() {
+        Model model = new ConcurrentModel();
+        String view = authViewController.submitResetPassword("tok123", "short", model);
+
+        assertEquals("reset-password", view);
+        assertEquals("tok123", model.getAttribute("token"));
+        assertEquals("Password must be at least 8 characters with at least one number and one special character.",
+                model.getAttribute("error"));
+        verifyNoInteractions(authService);
+    }
+
+    @Test
     @DisplayName("GET /reset-password without token shows friendly error instead of 500")
     void testResetPasswordPage_MissingToken() {
         Model model = new ConcurrentModel();
