@@ -94,7 +94,7 @@ public class OrderController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 50)));
         Page<OrderResponse> response = orderService.getAllOrders(pageable);
         return ResponseEntity.ok(ApiResponse.success("All orders fetched", response));
     }

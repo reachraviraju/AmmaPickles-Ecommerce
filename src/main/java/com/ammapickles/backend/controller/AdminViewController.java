@@ -99,17 +99,27 @@ public class AdminViewController {
                              @RequestParam(defaultValue = "10") int size,
                              @RequestParam(required = false) String status,
                              Model model) {
+        page = Math.max(0, page);
+        size = Math.max(1, Math.min(size, 50));
         Page<OrderResponse> orders;
+        String resolvedStatus = null;
         if (status != null && !status.isBlank()) {
-            orders = orderService.getOrdersByStatus(
-                    OrderStatus.valueOf(status.toUpperCase()),
-                    PageRequest.of(page, size, Sort.by("id").descending()));
+            try {
+                OrderStatus parsed = OrderStatus.valueOf(status.trim().toUpperCase());
+                resolvedStatus = parsed.name();
+                orders = orderService.getOrdersByStatus(
+                        parsed,
+                        PageRequest.of(page, size, Sort.by("id").descending()));
+            } catch (IllegalArgumentException e) {
+                orders = orderService.getAllOrders(
+                        PageRequest.of(page, size, Sort.by("id").descending()));
+            }
         } else {
             orders = orderService.getAllOrders(
                     PageRequest.of(page, size, Sort.by("id").descending()));
         }
         model.addAttribute("orders",     orders);
-        model.addAttribute("status",     status);
+        model.addAttribute("status",     resolvedStatus);
         model.addAttribute("statuses",   OrderStatus.values());
         model.addAttribute("activePage", "orders");
         return "admin/orders";
@@ -142,6 +152,8 @@ public class AdminViewController {
     public String productsList(@RequestParam(defaultValue = "0") int page,
                                @RequestParam(defaultValue = "10") int size,
                                Model model) {
+        page = Math.max(0, page);
+        size = Math.max(1, Math.min(size, 50));
         model.addAttribute("products",   productService.getAllProducts(
                 PageRequest.of(page, size, Sort.by("id").descending())));
         model.addAttribute("activePage", "products");

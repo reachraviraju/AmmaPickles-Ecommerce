@@ -18,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @RestController
@@ -42,22 +43,29 @@ public class ProductController {
         return ResponseEntity.ok(ApiResponse.success("Products fetched successfully", response));
     }
 
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("id", "name", "price", "quantity", "size");
+
     private Pageable buildPageable(int page, int size, String[] sort) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 50));
         Sort resolvedSort = Sort.by("id").ascending();
 
         if (sort != null && sort.length > 0 && sort[0] != null && !sort[0].isBlank()) {
-            try {
-                Sort.Direction direction = Sort.Direction.ASC;
-                if (sort.length > 1 && sort[1] != null && !sort[1].isBlank()) {
-                    direction = Sort.Direction.fromString(sort[1]);
+            String field = sort[0].trim();
+            if (ALLOWED_SORT_FIELDS.contains(field)) {
+                try {
+                    Sort.Direction direction = Sort.Direction.ASC;
+                    if (sort.length > 1 && sort[1] != null && !sort[1].isBlank()) {
+                        direction = Sort.Direction.fromString(sort[1].trim());
+                    }
+                    resolvedSort = Sort.by(direction, field);
+                } catch (IllegalArgumentException ignored) {
+                    resolvedSort = Sort.by("id").ascending();
                 }
-                resolvedSort = Sort.by(direction, sort[0]);
-            } catch (IllegalArgumentException ignored) {
-                resolvedSort = Sort.by("id").ascending();
             }
         }
 
-        return PageRequest.of(page, size, resolvedSort);
+        return PageRequest.of(safePage, safeSize, resolvedSort);
     }
 
     
@@ -76,7 +84,7 @@ public class ProductController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 50)));
         Page<ProductResponse> response = productService.getProductsByCategory(categoryId, pageable);
         return ResponseEntity.ok(ApiResponse.success("Products fetched successfully", response));
     }

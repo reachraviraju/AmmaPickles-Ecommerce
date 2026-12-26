@@ -6,7 +6,6 @@ import com.ammapickles.backend.entity.CustomOrderStatus;
 import com.ammapickles.backend.exception.ResourceNotFoundException;
 import com.ammapickles.backend.repository.ChatMessageRepository;
 import com.ammapickles.backend.repository.CustomOrderRequestRepository;
-import com.ammapickles.backend.repository.UserRepository;
 import com.ammapickles.backend.service.CustomPickleChatService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,7 +31,6 @@ public class AdminCustomOrderViewController {
     private final CustomOrderRequestRepository customOrderRepo;
     private final ChatMessageRepository chatMessageRepo;
     private final CustomPickleChatService chatService;
-    private final UserRepository userRepository;
 
     /**
      * Show all custom order requests with optional status filter.
@@ -105,9 +103,6 @@ public class AdminCustomOrderViewController {
 
             request.setStatus(newStatus);
 
-            // Auto-link user account by phone if not already linked
-            tryLinkUserByPhone(request);
-
             customOrderRepo.save(request);
             redirectAttributes.addFlashAttribute("success",
                     "Status updated to " + newStatus.name());
@@ -145,25 +140,12 @@ public class AdminCustomOrderViewController {
         }
         request.setStatus(CustomOrderStatus.CONFIRMED);
 
-        // Try to auto-link customer's user account by phone if not already linked
-        tryLinkUserByPhone(request);
-
         customOrderRepo.save(request);
         redirectAttributes.addFlashAttribute("success",
                 "✅ Order confirmed! Agreed ₹" + agreedPrice + ", Advance ₹" + advancePaid +
                 ", Balance ₹" + request.getBalanceDue());
 
         return "redirect:/admin/custom-orders/" + id;
-    }
-
-    private void tryLinkUserByPhone(CustomOrderRequest request) {
-        if (request.getUser() == null && request.getPhoneNumber() != null) {
-            String raw = request.getPhoneNumber().replaceAll("[^0-9]", "");
-            String phone10 = raw.length() >= 10 ? raw.substring(raw.length() - 10) : raw;
-            userRepository.findByPhoneNumber(phone10)
-                    .or(() -> userRepository.findByPhoneNumber(raw))
-                    .ifPresent(request::setUser);
-        }
     }
 
     /**
