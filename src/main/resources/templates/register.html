@@ -118,6 +118,7 @@
         <button type="submit" id="submitBtn" class="btn-ap" disabled>
           Create Account →
         </button>
+        <div id="submitHint" class="field-status" style="display:none;margin-top:0.5rem;justify-content:center;color:rgba(245,230,200,0.8);"></div>
 
       </form>
 
@@ -155,17 +156,52 @@ const emailStatus    = document.getElementById('emailStatus');
 const passwordInput  = document.getElementById('password');
 const passwordStatus = document.getElementById('passwordStatus');
 const submitBtn      = document.getElementById('submitBtn');
+const submitHint     = document.getElementById('submitHint');
 const otpSection     = document.getElementById('otpSection');
 const otpStatus      = document.getElementById('otpStatus');
 
 const formState = { name:false, email:false, phone:true, password:false, otp:false };
 let emailTimer = null, lastEmailChecked = '';
 
+function getMissingPasswordParts(pw) {
+    const missing = [];
+    if (pw.length < 8) missing.push('at least 8 characters');
+    if (!/[0-9]/.test(pw)) missing.push('a number');
+    if (!/[!@#$%^&*]/.test(pw)) missing.push('a symbol');
+    return missing;
+}
+
+function getMissingHint() {
+    if (!formState.name) return 'Enter your name (at least 2 characters)';
+    if (!formState.phone) return 'Enter a valid 10-digit Indian phone number';
+    if (!formState.email) {
+        if (!isValidEmail(emailInput.value.trim())) return 'Enter a valid email address';
+        return emailStatus.style.display === 'flex'
+            ? 'This email is already registered'
+            : 'Checking email availability';
+    }
+    if (!formState.password) {
+        const missing = getMissingPasswordParts(passwordInput.value);
+        if (missing.length === 1) return 'Password needs ' + missing[0];
+        if (missing.length === 2) return 'Password needs ' + missing[0] + ' and ' + missing[1];
+        return 'Password needs ' + missing.slice(0, -1).join(', ') + ', and ' + missing[missing.length - 1];
+    }
+    if (!formState.otp) return 'Verify your email OTP';
+    return '';
+}
+
 function updateSubmitState() {
     const fieldsOk = formState.name && formState.email && formState.phone && formState.password;
     otpSection.style.display = fieldsOk ? 'block' : 'none';
     const allOk = fieldsOk && formState.otp;
     submitBtn.disabled = !allOk;
+    if (allOk) {
+        submitHint.style.display = 'none';
+        submitHint.textContent = '';
+    } else {
+        submitHint.textContent = getMissingHint();
+        submitHint.style.display = 'flex';
+    }
 }
 
 function setField(input, valid) {
@@ -422,7 +458,48 @@ if (regForm) {
    INIT
 ======================== */
 
+async function recheckFilledFields() {
+    const nameVal = nameInput.value.trim();
+    if (nameVal) {
+        formState.name = nameVal.length >= 2;
+        setField(nameInput, formState.name);
+    }
+
+    const phoneVal = phoneInput.value.trim();
+    if (phoneVal) {
+        formState.phone = /^[6-9][0-9]{9}$/.test(phoneVal);
+        setField(phoneInput, formState.phone);
+    } else {
+        formState.phone = true;
+    }
+
+    const pwVal = passwordInput.value;
+    if (pwVal) {
+        formState.password = pwVal.length >= 8 && /[0-9]/.test(pwVal) && /[!@#$%^&*]/.test(pwVal);
+        setField(passwordInput, formState.password);
+    }
+
+    const emailVal = emailInput.value.trim();
+    if (emailVal && isValidEmail(emailVal)) {
+        const avail = await checkEmail(emailVal);
+        if (emailInput.value.trim() === emailVal) {
+            formState.email = avail !== false;
+            setField(emailInput, formState.email);
+            if (avail === false) {
+                showStatus(emailStatus, 'error', '<span>This email is already registered. <a href="/login">Login</a> instead</span>');
+            } else {
+                emailStatus.style.display = 'none';
+                emailStatus.innerHTML = '';
+            }
+        }
+    }
+
+    updateSubmitState();
+}
+
 updateSubmitState();
+recheckFilledFields();
+window.addEventListener('pageshow', recheckFilledFields);
 
 </script>
 </body>
