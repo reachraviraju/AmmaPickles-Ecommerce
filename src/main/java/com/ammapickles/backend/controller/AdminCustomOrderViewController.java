@@ -8,6 +8,7 @@ import com.ammapickles.backend.repository.ChatMessageRepository;
 import com.ammapickles.backend.repository.CustomOrderRequestRepository;
 import com.ammapickles.backend.service.CustomPickleChatService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +17,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Admin controller for managing custom pickle order requests.
@@ -39,28 +42,34 @@ public class AdminCustomOrderViewController {
     public String listCustomOrders(@RequestParam(required = false) String status,
                                    Model model) {
         List<CustomOrderRequest> requests;
+        PageRequest limit = PageRequest.of(0, 100);
 
         if (status != null && !status.isEmpty()) {
             try {
                 CustomOrderStatus filterStatus = CustomOrderStatus.valueOf(status.toUpperCase());
-                requests = customOrderRepo.findByStatusOrderByCreatedAtDesc(filterStatus);
+                requests = customOrderRepo.findByStatusOrderByCreatedAtDesc(filterStatus, limit).getContent();
             } catch (IllegalArgumentException e) {
-                requests = customOrderRepo.findAllByOrderByCreatedAtDesc();
+                requests = customOrderRepo.findAllByOrderByCreatedAtDesc(limit).getContent();
             }
         } else {
-            requests = customOrderRepo.findAllByOrderByCreatedAtDesc();
+            requests = customOrderRepo.findAllByOrderByCreatedAtDesc(limit).getContent();
+        }
+
+        Map<CustomOrderStatus, Long> counts = new EnumMap<>(CustomOrderStatus.class);
+        for (Object[] row : customOrderRepo.countGroupedByStatus()) {
+            counts.put((CustomOrderStatus) row[0], (Long) row[1]);
         }
 
         model.addAttribute("requests", requests);
         model.addAttribute("currentFilter", status);
-        model.addAttribute("newCount", customOrderRepo.countByStatus(CustomOrderStatus.NEW));
-        model.addAttribute("contactedCount", customOrderRepo.countByStatus(CustomOrderStatus.CONTACTED));
-        model.addAttribute("confirmedCount", customOrderRepo.countByStatus(CustomOrderStatus.CONFIRMED));
-        model.addAttribute("preparingCount", customOrderRepo.countByStatus(CustomOrderStatus.PREPARING));
-        model.addAttribute("shippedCount", customOrderRepo.countByStatus(CustomOrderStatus.SHIPPED));
-        model.addAttribute("deliveredCount", customOrderRepo.countByStatus(CustomOrderStatus.DELIVERED)
-                + customOrderRepo.countByStatus(CustomOrderStatus.COMPLETED));
-        model.addAttribute("cancelledCount", customOrderRepo.countByStatus(CustomOrderStatus.CANCELLED));
+        model.addAttribute("newCount", counts.getOrDefault(CustomOrderStatus.NEW, 0L));
+        model.addAttribute("contactedCount", counts.getOrDefault(CustomOrderStatus.CONTACTED, 0L));
+        model.addAttribute("confirmedCount", counts.getOrDefault(CustomOrderStatus.CONFIRMED, 0L));
+        model.addAttribute("preparingCount", counts.getOrDefault(CustomOrderStatus.PREPARING, 0L));
+        model.addAttribute("shippedCount", counts.getOrDefault(CustomOrderStatus.SHIPPED, 0L));
+        model.addAttribute("deliveredCount", counts.getOrDefault(CustomOrderStatus.DELIVERED, 0L)
+                + counts.getOrDefault(CustomOrderStatus.COMPLETED, 0L));
+        model.addAttribute("cancelledCount", counts.getOrDefault(CustomOrderStatus.CANCELLED, 0L));
 
         return "admin/custom-orders";
     }

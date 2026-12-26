@@ -17,6 +17,23 @@ import java.util.Optional;
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findByUserId(Long userId);
+
+    @Query("SELECT DISTINCT o FROM Order o " +
+           "LEFT JOIN FETCH o.orderItems oi " +
+           "LEFT JOIN FETCH oi.product p " +
+           "LEFT JOIN FETCH p.category " +
+           "LEFT JOIN FETCH o.deliveryAddress " +
+           "WHERE o.user.id = :userId " +
+           "ORDER BY o.orderDate DESC")
+    List<Order> findByUserIdWithDetails(@Param("userId") Long userId);
+
+    @Query("SELECT DISTINCT o FROM Order o " +
+           "LEFT JOIN FETCH o.orderItems oi " +
+           "LEFT JOIN FETCH oi.product p " +
+           "LEFT JOIN FETCH p.category " +
+           "LEFT JOIN FETCH o.deliveryAddress " +
+           "WHERE o.id IN :ids")
+    List<Order> findAllByIdInWithDetails(@Param("ids") List<Long> ids);
     Optional<Order> findByIdAndUserId(Long orderId, Long userId);
     long countByUserId(Long userId);
     long countByStatus(OrderStatus status);
