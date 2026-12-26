@@ -47,6 +47,8 @@ public class HomeViewController {
         }
 
         // Pagination logic
+        if (size < 1) size = 8;
+        if (size > 50) size = 50;
         int totalProducts = allProducts.size();
         int totalPages = (int) Math.ceil((double) totalProducts / size);
         if (totalPages == 0) totalPages = 1;
