@@ -230,11 +230,55 @@ async function checkEmail(email) {
    FIELD VALIDATIONS
 ======================== */
 
+function resetOtpSection() {
+    formState.otp = false;
+    if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+    }
+    otpCooldown = 0;
+
+    const otpInputArea = document.getElementById('otpInputArea');
+    if (otpInputArea) otpInputArea.style.display = 'none';
+
+    const sendOtpBtn = document.getElementById('sendOtpBtn');
+    if (sendOtpBtn) {
+        sendOtpBtn.style.display = '';
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.innerHTML = '<i class="bi bi-send"></i> Send OTP to Email';
+    }
+
+    const otpInputEl = document.getElementById('otpInput');
+    if (otpInputEl) {
+        otpInputEl.value = '';
+        otpInputEl.disabled = false;
+    }
+
+    const verifyBtn = document.getElementById('verifyOtpBtn');
+    if (verifyBtn) {
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = 'Verify';
+        verifyBtn.style.background = '';
+        verifyBtn.style.color = '';
+    }
+
+    const resendBtn = document.getElementById('resendOtpBtn');
+    if (resendBtn) {
+        resendBtn.style.display = 'inline-flex';
+        resendBtn.disabled = false;
+        resendBtn.style.opacity = '1';
+        resendBtn.style.cursor = 'pointer';
+        resendBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Resend OTP →';
+    }
+
+    otpStatus.style.display = 'none';
+    otpStatus.innerHTML = '';
+}
+
 nameInput.addEventListener('input', function() {
     const v = this.value.trim();
     formState.name = v.length >= 2;
     setField(nameInput, formState.name);
-    formState.otp = false;
     updateSubmitState();
 });
 
@@ -250,7 +294,7 @@ emailInput.addEventListener('input', function() {
     const v = this.value.trim();
     clearTimeout(emailTimer);
     formState.email = false;
-    formState.otp = false;
+    resetOtpSection();
     emailStatus.style.display = 'none';
     emailStatus.innerHTML = '';
     updateSubmitState();
