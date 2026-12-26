@@ -227,6 +227,20 @@ class AuthViewControllerTest {
     }
 
     @Test
+    @DisplayName("Register: Duplicate phone rejects and stays on register view")
+    void testRegister_DuplicatePhone() {
+        Model model = new ConcurrentModel();
+        when(userRepository.existsByEmail(testEmail)).thenReturn(false);
+        when(userRepository.existsByPhoneNumber("9876543210")).thenReturn(true);
+
+        String result = authViewController.register(testName, testEmail, testPassword, "9876543210", model);
+
+        assertEquals("register", result);
+        assertEquals("Phone number is already registered! Please login.", model.getAttribute("error"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
     @DisplayName("GET /reset-password without token shows friendly error instead of 500")
     void testResetPasswordPage_MissingToken() {
         Model model = new ConcurrentModel();

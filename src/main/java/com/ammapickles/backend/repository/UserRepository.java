@@ -19,6 +19,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByPhoneNumber(String phoneNumber);
+
     // Count users registered after a given time (for today / this week)
     long countByCreatedAtAfter(LocalDateTime dateTime);
     

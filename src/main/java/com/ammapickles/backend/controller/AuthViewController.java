@@ -106,6 +106,12 @@ public class AuthViewController {
             return "register";
         }
 
+        String normalizedPhone = (phone != null && !phone.isBlank()) ? phone.trim() : null;
+        if (normalizedPhone != null && userRepository.existsByPhoneNumber(normalizedPhone)) {
+            model.addAttribute("error", "Phone number is already registered! Please login.");
+            return "register";
+        }
+
         // Double-check OTP was verified
         if (!otpStore.isVerified(email)) {
             model.addAttribute("error", "Email not verified. Please verify your email with OTP first.");
@@ -123,7 +129,7 @@ public class AuthViewController {
                 .username(name)
                 .email(email)
                 .password(passwordEncoder.encode(password))
-                .phoneNumber((phone != null && !phone.isBlank()) ? phone : null)
+                .phoneNumber(normalizedPhone)
                 .enabled(true)
                 .roles(roles)
                 .build();
