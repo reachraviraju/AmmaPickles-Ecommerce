@@ -241,6 +241,70 @@ class AuthViewControllerTest {
     }
 
     @Test
+    @DisplayName("Register: Short name rejects and stays on register view")
+    void testRegister_ShortName() {
+        Model model = new ConcurrentModel();
+        String result = authViewController.register("A", testEmail, testPassword, null, model);
+
+        assertEquals("register", result);
+        assertEquals("Name must be at least 2 characters.", model.getAttribute("error"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Register: Invalid email rejects and stays on register view")
+    void testRegister_InvalidEmail() {
+        Model model = new ConcurrentModel();
+        String result = authViewController.register(testName, "not-an-email", testPassword, null, model);
+
+        assertEquals("register", result);
+        assertEquals("Please enter a valid email address.", model.getAttribute("error"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Register: Invalid phone rejects and stays on register view")
+    void testRegister_InvalidPhone() {
+        Model model = new ConcurrentModel();
+        String result = authViewController.register(testName, testEmail, testPassword, "12345", model);
+
+        assertEquals("register", result);
+        assertEquals("Invalid Indian phone number. Must be 10 digits starting with 6-9.", model.getAttribute("error"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Register: Weak password rejects and stays on register view")
+    void testRegister_WeakPassword() {
+        Model model = new ConcurrentModel();
+        String result = authViewController.register(testName, testEmail, "weakpass", null, model);
+
+        assertEquals("register", result);
+        assertEquals("Password must be at least 8 characters with at least one number and one special character.",
+                model.getAttribute("error"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Register: Trims and lowercases email before lookup and save")
+    void testRegister_NormalizesEmail() {
+        Model model = new ConcurrentModel();
+        Role customerRole = new Role(1L, "ROLE_CUSTOMER");
+
+        when(userRepository.existsByEmail(testEmail)).thenReturn(false);
+        when(otpStore.isVerified(testEmail)).thenReturn(true);
+        when(roleRepository.findByName("ROLE_CUSTOMER")).thenReturn(Optional.of(customerRole));
+        when(passwordEncoder.encode(testPassword)).thenReturn("encodedPassword");
+
+        String result = authViewController.register("  " + testName + "  ", "  TEST@Example.COM ", testPassword, null, model);
+
+        assertEquals("redirect:/login?verified=true", result);
+        verify(userRepository).existsByEmail(testEmail);
+        verify(otpStore).clear(testEmail);
+        verify(emailService).sendWelcomeEmail(testEmail, testName);
+    }
+
+    @Test
     @DisplayName("GET /reset-password without token shows friendly error instead of 500")
     void testResetPasswordPage_MissingToken() {
         Model model = new ConcurrentModel();
