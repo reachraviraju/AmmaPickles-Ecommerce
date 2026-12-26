@@ -12,12 +12,16 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -39,7 +43,7 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public List<OrderResponse> getOrdersByUser(Long userId) {
         log.info("Fetching orders for user: {}", userId);
-        return orderRepository.findByUserId(userId)
+        return orderRepository.findByUserIdWithDetails(userId)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -55,6 +59,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"productsGrouped", "productsByCategory", "product"}, allEntries = true)
     public OrderResponse placeOrder(Long userId, OrderRequest request) {
 
         log.info("Placing order for user: {}", userId);
@@ -138,6 +143,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"productsGrouped", "productsByCategory", "product"}, allEntries = true)
     public void cancelOrder(Long orderId, Long userId) {
 
         Order order = orderRepository.findByIdAndUserId(orderId, userId)
@@ -162,7 +168,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> getAllOrders(Pageable pageable) {
-        return orderRepository.findAll(pageable).map(this::mapToResponse);
+        return mapOrderPageWithDetails(orderRepository.findAll(pageable));
     }
 
     @Override
@@ -221,8 +227,17 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> getOrdersByStatus(OrderStatus status, Pageable pageable) {
-        return orderRepository.findByStatus(status, pageable)
-                .map(this::mapToResponse);
+        return mapOrderPageWithDetails(orderRepository.findByStatus(status, pageable));
+    }
+
+    private Page<OrderResponse> mapOrderPageWithDetails(Page<Order> page) {
+        if (page.isEmpty()) {
+            return page.map(this::mapToResponse);
+        }
+        List<Long> ids = page.getContent().stream().map(Order::getId).toList();
+        Map<Long, Order> detailedById = orderRepository.findAllByIdInWithDetails(ids).stream()
+                .collect(Collectors.toMap(Order::getId, Function.identity(), (a, b) -> a));
+        return page.map(o -> mapToResponse(detailedById.getOrDefault(o.getId(), o)));
     }
 
     //  SINGLE SOURCE OF TRUTH

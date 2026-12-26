@@ -8,6 +8,7 @@ import com.ammapickles.backend.repository.CategoryRepository;
 import com.ammapickles.backend.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +51,7 @@ public class CategoryServiceImpl implements CategoryService {
    
 
     @Transactional
+    @CacheEvict(value = {"productsGrouped", "productsByCategory", "product"}, allEntries = true)
     public CategoryResponse addCategory(CategoryRequest request) {
         String name = request.getName().trim();
         log.info("Adding new category: {}", name);
@@ -70,6 +72,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Transactional
+    @CacheEvict(value = {"productsGrouped", "productsByCategory", "product"}, allEntries = true)
     public CategoryResponse updateCategory(Long id, CategoryRequest request) {
         log.info("Updating category with id: {}", id);
 
@@ -85,6 +88,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Transactional
+    @CacheEvict(value = {"productsGrouped", "productsByCategory", "product"}, allEntries = true)
     public void deleteCategory(Long id) {
         log.info("Deleting category with id: {}", id);
 

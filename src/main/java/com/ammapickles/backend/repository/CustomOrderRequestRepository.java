@@ -2,6 +2,8 @@ package com.ammapickles.backend.repository;
 
 import com.ammapickles.backend.entity.CustomOrderRequest;
 import com.ammapickles.backend.entity.CustomOrderStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,9 +24,12 @@ public interface CustomOrderRequestRepository extends JpaRepository<CustomOrderR
                           @Param("userId") Long userId,
                           @Param("since") LocalDateTime since);
 
-    List<CustomOrderRequest> findAllByOrderByCreatedAtDesc();
+    Page<CustomOrderRequest> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
-    List<CustomOrderRequest> findByStatusOrderByCreatedAtDesc(CustomOrderStatus status);
+    Page<CustomOrderRequest> findByStatusOrderByCreatedAtDesc(CustomOrderStatus status, Pageable pageable);
+
+    @Query("SELECT c.status, COUNT(c) FROM CustomOrderRequest c GROUP BY c.status")
+    List<Object[]> countGroupedByStatus();
 
     List<CustomOrderRequest> findByUserIdOrderByCreatedAtDesc(Long userId);
 

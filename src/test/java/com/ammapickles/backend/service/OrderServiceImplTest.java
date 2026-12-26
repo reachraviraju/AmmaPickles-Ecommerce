@@ -238,4 +238,15 @@ class OrderServiceImplTest {
         verify(productRepository, times(1)).save(testProduct);
         verify(orderRepository, times(1)).save(order);
     }
+
+    @Test
+    @DisplayName("Get orders by user uses fetch-join query")
+    void testGetOrdersByUser_UsesFetchJoin() {
+        when(orderRepository.findByUserIdWithDetails(1L)).thenReturn(List.of());
+
+        List<OrderResponse> result = orderService.getOrdersByUser(1L);
+
+        assertTrue(result.isEmpty());
+        verify(orderRepository).findByUserIdWithDetails(1L);
+    }
 }
