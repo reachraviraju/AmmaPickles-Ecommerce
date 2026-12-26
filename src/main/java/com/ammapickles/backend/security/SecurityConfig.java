@@ -33,10 +33,11 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain webFilterChain(HttpSecurity http) throws Exception {
         http
-            .securityMatcher("/", "/home", "/login", "/register",
+            .securityMatcher("/", "/home", "/login", "/register", "/register/**",
             		         "/logout",
             		         "/forgot-password",    
-                             "/reset-password", 
+                             "/reset-password",
+                             "/error",
                              "/cart/**", "/orders/**",
                              "/addresses/**",
                              "/profile/**",
@@ -61,6 +62,7 @@ public class SecurityConfig {
                 	    "/home",
                 	    "/login",
                 	    "/register",
+                	    "/register/**",
                 	    "/forgot-password",    
                 	    "/reset-password", 
                 	    "/error", 
