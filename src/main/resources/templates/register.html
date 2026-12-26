@@ -65,6 +65,7 @@
         <input class="ap-input" type="tel" id="phoneInput" name="phone"
                maxlength="10" placeholder="10-digit mobile number"
                />
+        <div style="font-size:0.75rem;color:var(--text-label);margin-top:-0.5rem;margin-bottom:0.6rem;">Optional. Used for login.</div>
         <div id="phoneStatus" class="field-status" style="display:none;margin-bottom:0.8rem;"></div>
 
         <!-- Email -->
@@ -161,7 +162,7 @@ const otpSection     = document.getElementById('otpSection');
 const otpStatus      = document.getElementById('otpStatus');
 
 const formState = { name:false, email:false, phone:true, password:false, otp:false };
-let emailTimer = null, lastEmailChecked = '';
+let emailTimer = null, phoneTimer = null, lastEmailChecked = '', phoneTaken = false;
 
 function getMissingPasswordParts(pw) {
     const missing = [];
@@ -173,7 +174,12 @@ function getMissingPasswordParts(pw) {
 
 function getMissingHint() {
     if (!formState.name) return 'Enter your name (at least 2 characters)';
-    if (!formState.phone) return 'Enter a valid 10-digit Indian phone number';
+    if (!formState.phone) {
+        if (phoneTaken) return 'This number is already used by an account. Leave this blank or log in';
+        return /^[6-9][0-9]{9}$/.test(phoneInput.value.trim())
+            ? 'Checking phone availability'
+            : 'Enter a valid 10-digit Indian phone number';
+    }
     if (!formState.email) {
         if (!isValidEmail(emailInput.value.trim())) return 'Enter a valid email address';
         return emailStatus.style.display === 'flex'
@@ -222,6 +228,13 @@ function isValidEmail(e) {
 async function checkEmail(email) {
     try {
         const r = await fetch('/api/auth/check-email?email=' + encodeURIComponent(email));
+        return (await r.json()).data;
+    } catch { return null; }
+}
+
+async function checkPhone(phone) {
+    try {
+        const r = await fetch('/api/auth/check-phone?phone=' + encodeURIComponent(phone));
         return (await r.json()).data;
     } catch { return null; }
 }
@@ -284,10 +297,38 @@ nameInput.addEventListener('input', function() {
 
 phoneInput.addEventListener('input', function() {
     const v = this.value.trim();
-    if (!v) { formState.phone = true; updateSubmitState(); return; }
-    formState.phone = /^[6-9][0-9]{9}$/.test(v);
-    setField(phoneInput, formState.phone);
+    clearTimeout(phoneTimer);
+    phoneTaken = false;
+    phoneStatus.style.display = 'none';
+    phoneStatus.innerHTML = '';
+
+    if (!v) {
+        formState.phone = true;
+        phoneInput.classList.remove('valid', 'invalid');
+        updateSubmitState();
+        return;
+    }
+
+    if (!/^[6-9][0-9]{9}$/.test(v)) {
+        formState.phone = false;
+        setField(phoneInput, false);
+        updateSubmitState();
+        return;
+    }
+
+    formState.phone = false;
     updateSubmitState();
+    phoneTimer = setTimeout(async () => {
+        const avail = await checkPhone(v);
+        if (phoneInput.value.trim() !== v) return;
+        phoneTaken = avail === false;
+        formState.phone = avail !== false;
+        setField(phoneInput, formState.phone);
+        if (avail === false) {
+            showStatus(phoneStatus, 'error', '<span>This number is already used by an account. Leave this blank or <a href="/login">log in</a></span>');
+        }
+        updateSubmitState();
+    }, 400);
 });
 
 emailInput.addEventListener('input', function() {
@@ -511,10 +552,29 @@ async function recheckFilledFields() {
 
     const phoneVal = phoneInput.value.trim();
     if (phoneVal) {
-        formState.phone = /^[6-9][0-9]{9}$/.test(phoneVal);
-        setField(phoneInput, formState.phone);
+        if (/^[6-9][0-9]{9}$/.test(phoneVal)) {
+            const phoneAvail = await checkPhone(phoneVal);
+            if (phoneInput.value.trim() === phoneVal) {
+                phoneTaken = phoneAvail === false;
+                formState.phone = phoneAvail !== false;
+                setField(phoneInput, formState.phone);
+                if (phoneAvail === false) {
+                    showStatus(phoneStatus, 'error', '<span>This number is already used by an account. Leave this blank or <a href="/login">log in</a></span>');
+                } else {
+                    phoneStatus.style.display = 'none';
+                    phoneStatus.innerHTML = '';
+                }
+            }
+        } else {
+            phoneTaken = false;
+            formState.phone = false;
+            setField(phoneInput, false);
+        }
     } else {
+        phoneTaken = false;
         formState.phone = true;
+        phoneStatus.style.display = 'none';
+        phoneStatus.innerHTML = '';
     }
 
     const pwVal = passwordInput.value;

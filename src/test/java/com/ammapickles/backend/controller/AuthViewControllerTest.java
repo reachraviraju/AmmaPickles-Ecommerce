@@ -236,7 +236,7 @@ class AuthViewControllerTest {
         String result = authViewController.register(testName, testEmail, testPassword, "9876543210", model);
 
         assertEquals("register", result);
-        assertEquals("Phone number is already registered! Please login.", model.getAttribute("error"));
+        assertEquals("This number is already used by an account. Leave this blank or log in", model.getAttribute("error"));
         verify(userRepository, never()).save(any(User.class));
     }
 

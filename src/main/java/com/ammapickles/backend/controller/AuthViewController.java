@@ -108,7 +108,7 @@ public class AuthViewController {
 
         String normalizedPhone = (phone != null && !phone.isBlank()) ? phone.trim() : null;
         if (normalizedPhone != null && userRepository.existsByPhoneNumber(normalizedPhone)) {
-            model.addAttribute("error", "Phone number is already registered! Please login.");
+            model.addAttribute("error", "This number is already used by an account. Leave this blank or log in");
             return "register";
         }
 

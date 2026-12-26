@@ -50,6 +50,15 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success(message, available));
     }
 
+    // Used by register form for live phone availability check
+    @GetMapping("/check-phone")
+    public ResponseEntity<ApiResponse<Boolean>> checkPhone(@RequestParam String phone) {
+        String normalized = phone != null ? phone.trim() : "";
+        boolean available = normalized.isEmpty() || !userRepository.existsByPhoneNumber(normalized);
+        String message = available ? "Phone number is available" : "This number is already used by an account. Leave this blank or log in";
+        return ResponseEntity.ok(ApiResponse.success(message, available));
+    }
+
     @PostMapping("/forgot-password")
     public ResponseEntity<ApiResponse<Void>> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request) {

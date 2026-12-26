@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
@@ -41,5 +42,24 @@ class AuthControllerTest {
         assertNotNull(response.getBody());
         assertFalse(response.getBody().isSuccess());
         verifyNoInteractions(authService);
+    }
+
+    @Test
+    void checkPhoneReturnsTrueWhenAvailableAndFalseWhenTaken() {
+        when(userRepository.existsByPhoneNumber("9876543210")).thenReturn(false);
+        when(userRepository.existsByPhoneNumber("9123456789")).thenReturn(true);
+
+        ResponseEntity<ApiResponse<Boolean>> availableRes = authController.checkPhone("9876543210");
+        ResponseEntity<ApiResponse<Boolean>> takenRes = authController.checkPhone("9123456789");
+
+        assertEquals(HttpStatus.OK, availableRes.getStatusCode());
+        assertNotNull(availableRes.getBody());
+        assertTrue(availableRes.getBody().getData());
+
+        assertEquals(HttpStatus.OK, takenRes.getStatusCode());
+        assertNotNull(takenRes.getBody());
+        assertFalse(takenRes.getBody().getData());
+        assertEquals("This number is already used by an account. Leave this blank or log in",
+                takenRes.getBody().getMessage());
     }
 }
