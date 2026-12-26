@@ -225,4 +225,15 @@ class AuthViewControllerTest {
         assertTrue(((String) model.getAttribute("error")).contains("Email not verified"));
         verify(userRepository, never()).save(any(User.class));
     }
+
+    @Test
+    @DisplayName("GET /reset-password without token shows friendly error instead of 500")
+    void testResetPasswordPage_MissingToken() {
+        Model model = new ConcurrentModel();
+        String view = authViewController.resetPasswordPage(null, model);
+
+        assertEquals("reset-password", view);
+        assertTrue(model.containsAttribute("error"));
+        assertFalse(model.containsAttribute("token"));
+    }
 }

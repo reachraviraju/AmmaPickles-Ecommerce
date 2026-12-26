@@ -155,7 +155,11 @@ public class AuthViewController {
     // RESET PASSWORD (Step 2)
 
     @GetMapping("/reset-password")
-    public String resetPasswordPage(@RequestParam String token, Model model) {
+    public String resetPasswordPage(@RequestParam(required = false) String token, Model model) {
+        if (token == null || token.isBlank()) {
+            model.addAttribute("error", "Invalid or missing password reset link. Please request a new one.");
+            return "reset-password";
+        }
         model.addAttribute("token", token);
         return "reset-password";
     }
