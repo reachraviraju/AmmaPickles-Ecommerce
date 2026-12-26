@@ -124,13 +124,13 @@ Customers can create a custom pickle order through a guided chat interface. The 
 
 ## Performance & Resource Optimization
 
-This project runs on Render's free tier (512 MB RAM) with Aiven's free MySQL tier, so I had to be deliberate about resource usage.
+This project runs on Render's free tier (512 MB RAM) with TiDB Cloud Starter (MySQL-compatible), so I had to be deliberate about resource usage.
 
 | What I Did | Why |
 |---|---|
 | Serial GC + capped RAM (`-XX:+UseSerialGC`, `-XX:MaxRAMPercentage=65.0`) | G1GC was too memory-hungry for 512 MB; Serial GC has lower overhead at the cost of pause time, which is fine for low-traffic |
 | `@Async` email dispatch | Decouples SMTP calls from the request thread — checkout doesn't block waiting for Brevo |
-| HikariCP pool capped at 4 connections | Aiven free tier has a strict connection limit; keeping the pool small avoids exhausting it |
+| HikariCP pool capped at 4 connections | Keeping the pool small avoids exhausting free-tier connection limits |
 | `@Cacheable` on product listings | Avoids repeated DB queries for the same catalog data; cache is evicted on admin write operations |
 | `spring.main.lazy-initialization=true` | Loads beans on demand to reduce startup memory; helps on cold starts |
 | Database indexes on hot query paths | Indexes on `orders(user_id, status, order_date)`, `users(created_at)`, `products(name, category_id)`, and custom order fields |
@@ -144,7 +144,7 @@ This project runs on Render's free tier (512 MB RAM) with Aiven's free MySQL tie
 | Component | Platform | Notes |
 |---|---|---|
 | Application | Render (Docker) | 512 MB RAM, Serial GC, auto-sleeps on inactivity |
-| Database | Aiven MySQL 8.0 | SSL required, max 4 pool connections |
+| Database | TiDB Cloud Starter (MySQL-compatible) | SSL required, max 4 pool connections |
 | Email | Brevo SMTP | Async background dispatch |
 | Container | Docker multi-stage build | Stage 1: Maven build → Stage 2: JRE-only image with tuned JVM flags |
 
