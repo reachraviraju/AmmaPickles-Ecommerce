@@ -4,7 +4,6 @@ import com.ammapickles.backend.entity.CustomOrderRequest;
 import com.ammapickles.backend.entity.User;
 import com.ammapickles.backend.repository.ChatMessageRepository;
 import com.ammapickles.backend.repository.CustomOrderRequestRepository;
-import com.ammapickles.backend.repository.UserRepository;
 import com.ammapickles.backend.service.CustomPickleChatService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,9 +32,6 @@ class AdminCustomOrderViewControllerTest {
 
     @Mock
     private CustomPickleChatService chatService;
-
-    @Mock
-    private UserRepository userRepository;
 
     @InjectMocks
     private AdminCustomOrderViewController controller;

@@ -41,7 +41,7 @@ public class ProfileViewController {
 
         int customOrdersCount = 0;
         try {
-            customOrdersCount = customOrderRequestRepository.findByUserIdOrPhone(userId, user.getPhoneNumber()).size();
+            customOrdersCount = customOrderRequestRepository.findByUserIdOrderByCreatedAtDesc(userId).size();
         } catch (Exception ignored) {}
 
         model.addAttribute("user", user);

@@ -33,10 +33,8 @@ public class OrderViewController {
         model.addAttribute("orders", orderService.getOrdersByUser(userDetails.getId()));
         model.addAttribute("username", userDetails.getUser().getUsername());
 
-        // Only fetch CONFIRMED custom orders (confirmed by admin with agreed price)
-        String phone = userDetails.getUser().getPhoneNumber();
-        List<CustomOrderRequest> customOrders = customOrderRepo.findConfirmedByUserIdOrPhone(
-                userDetails.getId(), phone != null ? phone : "");
+        // Only fetch CONFIRMED custom orders belonging to this user
+        List<CustomOrderRequest> customOrders = customOrderRepo.findConfirmedByUserId(userDetails.getId());
         model.addAttribute("customOrders", customOrders);
 
         return "orders";
