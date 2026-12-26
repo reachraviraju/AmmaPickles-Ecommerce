@@ -215,14 +215,20 @@ emailInput.addEventListener('input', function() {
     clearTimeout(emailTimer);
     formState.email = false;
     formState.otp = false;
+    emailStatus.style.display = 'none';
+    emailStatus.innerHTML = '';
     updateSubmitState();
 
     if (!isValidEmail(v)) return;
 
     emailTimer = setTimeout(async () => {
         const avail = await checkEmail(v);
+        if (emailInput.value.trim() !== v) return;
         formState.email = avail !== false;
         setField(emailInput, formState.email);
+        if (avail === false) {
+            showStatus(emailStatus, 'error', '<span>This email is already registered. <a href="/login">Login</a> instead</span>');
+        }
         updateSubmitState();
     }, 500);
 });
