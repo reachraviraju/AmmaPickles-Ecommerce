@@ -22,27 +22,29 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
 
+        String normalized = identifier != null ? identifier.trim() : "";
         User user;
 
-        if (identifier.contains("@")) {
+        if (normalized.contains("@")) {
+            normalized = normalized.toLowerCase();
             // Login by email
-            log.info("Loading user by email: {}", identifier);
-            user = userRepository.findByEmail(identifier)
+            log.info("Loading user by email: {}", normalized);
+            user = userRepository.findByEmail(normalized)
                     .orElseThrow(() -> {
                         log.warn("No user found with email: {}", identifier);
                         return new UsernameNotFoundException("Invalid email or password");
                     });
         } else {
             // Login by phone number
-            log.info("Loading user by phone: {}", identifier);
-            user = userRepository.findByPhoneNumber(identifier)
+            log.info("Loading user by phone: {}", normalized);
+            user = userRepository.findByPhoneNumber(normalized)
                     .orElseThrow(() -> {
                         log.warn("No user found with phone: {}", identifier);
                         return new UsernameNotFoundException("Invalid phone number or password");
                     });
         }
 
-        log.info("User loaded successfully: {}", identifier);
+        log.info("User loaded successfully: {}", normalized);
         // can access user.getId(), user.getPhoneNumber()  anywhere
         return new CustomUserDetails(user);
     }

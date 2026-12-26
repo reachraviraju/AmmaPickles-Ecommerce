@@ -81,12 +81,16 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        log.info("Login attempt with: {}", request.getIdentifier());
+        String identifier = request.getIdentifier() != null ? request.getIdentifier().trim() : "";
+        if (identifier.contains("@")) {
+            identifier = identifier.toLowerCase();
+        }
+        log.info("Login attempt with: {}", identifier);
 
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
-                            request.getIdentifier(),
+                            identifier,
                             request.getPassword()
                     )
             );
@@ -96,11 +100,11 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User user;
-        if (request.getIdentifier().contains("@")) {
-            user = userRepository.findByEmail(request.getIdentifier())
+        if (identifier.contains("@")) {
+            user = userRepository.findByEmail(identifier)
                     .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         } else {
-            user = userRepository.findByPhoneNumber(request.getIdentifier())
+            user = userRepository.findByPhoneNumber(identifier)
                     .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         }
 
@@ -110,7 +114,7 @@ public class AuthServiceImpl implements AuthService {
                 .orElse("ROLE_CUSTOMER");
 
         String token = jwtUtil.generateToken(user.getEmail());
-        log.info("Login successful for: {}", request.getIdentifier());
+        log.info("Login successful for: {}", identifier);
 
         return new AuthResponse(token, user.getEmail(), user.getUsername(), role, "Login successful");
     }
@@ -120,9 +124,10 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void forgotPassword(String email) {
-        log.info("Forgot password request for email: {}", email);
+        String normalizedEmail = email != null ? email.trim().toLowerCase() : "";
+        log.info("Forgot password request for email: {}", normalizedEmail);
 
-        userRepository.findByEmail(email).ifPresent(user -> {
+        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
 
             passwordResetTokenRepository.deleteByUserId(user.getId());
 

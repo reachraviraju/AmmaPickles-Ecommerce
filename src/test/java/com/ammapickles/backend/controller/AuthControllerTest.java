@@ -62,4 +62,15 @@ class AuthControllerTest {
         assertEquals("This number is already used by an account. Leave this blank or log in",
                 takenRes.getBody().getMessage());
     }
+
+    @Test
+    void checkEmailTrimsAndLowercasesEmail() {
+        when(userRepository.existsByEmail("user@example.com")).thenReturn(true);
+
+        ResponseEntity<ApiResponse<Boolean>> res = authController.checkEmail("  USER@Example.COM ");
+
+        assertEquals(HttpStatus.OK, res.getStatusCode());
+        assertNotNull(res.getBody());
+        assertFalse(res.getBody().getData());
+    }
 }

@@ -44,8 +44,9 @@ public class AuthController {
     // Used by register form for live email availability check
     @GetMapping("/check-email")
     public ResponseEntity<ApiResponse<Boolean>> checkEmail(@RequestParam String email) {
-        log.info("Checking email availability: {}", email);
-        boolean available = !userRepository.existsByEmail(email);
+        String normalizedEmail = email != null ? email.trim().toLowerCase() : "";
+        log.info("Checking email availability: {}", normalizedEmail);
+        boolean available = !userRepository.existsByEmail(normalizedEmail);
         String message = available ? "Email is available" : "Email already registered";
         return ResponseEntity.ok(ApiResponse.success(message, available));
     }
